@@ -10,7 +10,7 @@ Svin — лаунчер Minecraft для Windows на базе [Prism Launcher](
 В нём можно играть с локальным профилем, держать несколько версий игры
 и собирать отдельные наборы модов со своими настройками и мирами.
 
-**[Скачать Windows x64](https://github.com/bincews/svin-launcher/releases/latest)**
+**[Скачать Svin Launcher r10 для Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)** · [Все релизы](https://github.com/bincews/svin-launcher/releases)
 
 ## Возможности
 
