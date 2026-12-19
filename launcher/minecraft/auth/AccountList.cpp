@@ -674,7 +674,7 @@ void AccountList::setListFilePath(QString path, bool autosave)
 bool AccountList::anyAccountIsValid()
 {
     for (auto account : m_accounts) {
-        if (account->accountType() == AccountType::Offline || account->ownsMinecraft()) {
+        if (account->accountType() == AccountType::Offline || account->hasMinecraftEntitlement()) {
             return true;
         }
     }

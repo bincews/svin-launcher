@@ -13,6 +13,9 @@ struct AuthSession {
 
     QString serializeUserProperties();
 
+    // A licensed account deliberately launched offline is still Microsoft, never a local skin profile.
+    bool isLocalProfile() const { return user_type == QStringLiteral("offline"); }
+
     bool canDownloadGameFiles() const { return launchMode != LaunchMode::Offline || allowOnlineDownloads; }
 
     // combined session ID
@@ -25,6 +28,9 @@ struct AuthSession {
     QString uuid;
     // 'msa' or 'offline', depending on account type
     QString user_type;
+    // Optional official manifest arguments; never synthesize an Xbox identity.
+    QString microsoftClientId;
+    QString xboxUserId;
     // the actual launch mode for this session
     LaunchMode launchMode;
     // A local profile can download game files without Microsoft authentication.

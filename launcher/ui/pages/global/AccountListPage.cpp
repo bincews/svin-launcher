@@ -49,6 +49,8 @@
 #include "ui/dialogs/MSALoginDialog.h"
 
 #include "Application.h"
+#include "settings/Setting.h"
+#include "settings/SettingsObject.h"
 
 AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new Ui::AccountListPage)
 {
@@ -98,11 +100,7 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
 
     updateButtonStates();
 
-    // Xbox authentication won't work without a client identifier, so disable the button if it is missing
-    if (~APPLICATION->capabilities() & Application::SupportsMSA) {
-        ui->actionAddMicrosoft->setVisible(false);
-        ui->actionAddMicrosoft->setToolTip(tr("No Microsoft Authentication client ID was set."));
-    }
+    connect(APPLICATION->settings()->getSetting("SvinMSAClientID").get(), &Setting::SettingChanged, this, &AccountListPage::retranslate);
 }
 
 AccountListPage::~AccountListPage()
@@ -113,7 +111,11 @@ AccountListPage::~AccountListPage()
 void AccountListPage::retranslate()
 {
     ui->retranslateUi(this);
-    ui->listView->setEmptyString(tr("Add a local profile to play with a nickname, or sign in with Microsoft."));
+    const bool microsoftReady = !APPLICATION->getMSAClientID().isEmpty();
+    ui->actionAddMicrosoft->setEnabled(microsoftReady);
+    ui->actionAddMicrosoft->setToolTip(microsoftReady ? QString() : tr("Set the Svin application ID in Settings > Services."));
+    ui->listView->setEmptyString(microsoftReady ? tr("Add a local profile to play with a nickname, or sign in with Microsoft.")
+                                                 : tr("Add a local profile to play with a nickname."));
 }
 
 void AccountListPage::ShowContextMenu(const QPoint& pos)

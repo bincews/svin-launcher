@@ -46,8 +46,11 @@ class MSALoginDialog : public QDialog {
     void authorizeWithBrowserWithExtra(QString url, QString code, int expiresIn);
 
    private:
+    void finishLogin(const MinecraftAccountPtr& winner, AuthFlow* other);
     Ui::MSALoginDialog* ui;
     MinecraftAccountPtr m_account;
+    MinecraftAccountPtr m_browserAccount;
+    MinecraftAccountPtr m_deviceAccount;
     shared_qobject_ptr<AuthFlow> m_devicecode_task;
     shared_qobject_ptr<AuthFlow> m_authflow_task;
 

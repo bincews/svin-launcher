@@ -46,6 +46,7 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 
+class QActionGroup;
 class EditableLabel;
 class LaunchController;
 class NewsChecker;
@@ -248,6 +249,7 @@ class MainWindow : public QMainWindow {
     QAction* m_instanceInfoWidget = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
+    QActionGroup* m_accountMenuGroup = nullptr;
     KonamiCode* secretEventFilter = nullptr;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;

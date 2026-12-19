@@ -47,11 +47,19 @@ void EntitlementsStep::perform()
 
 void EntitlementsStep::onRequestDone(QByteArray* response)
 {
-    qCDebug(authCredentials()) << *response;
-
-    // TODO: check presence of same entitlementsRequestId?
-    // TODO: validate JWTs?
-    Parsers::parseMinecraftEntitlements(*response, m_data->minecraftEntitlement);
-
+    if (!m_request->wasSuccessful() || m_request->error() != QNetworkReply::NoError) {
+        emit finished(AccountTaskState::STATE_FAILED_SOFT, tr("Unable to verify the Minecraft Java Edition license: %1").arg(m_request->errorString()));
+        return;
+    }
+    MinecraftEntitlement verified;
+    if (!Parsers::parseMinecraftEntitlements(*response, verified)) {
+        emit finished(AccountTaskState::STATE_FAILED_SOFT, tr("The Minecraft license response could not be read."));
+        return;
+    }
+    m_data->minecraftEntitlement = verified;
+    if (!verified.canPlayMinecraft && !verified.ownsMinecraft) {
+        emit finished(AccountTaskState::STATE_FAILED_SOFT, tr("This Microsoft account has no active Minecraft Java Edition license."));
+        return;
+    }
     emit finished(AccountTaskState::STATE_WORKING, tr("Got entitlements"));
 }

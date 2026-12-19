@@ -18,6 +18,8 @@ set(SRC
     org/prismlauncher/utils/logging/Level.java
     org/prismlauncher/utils/logging/Log.java
     org/prismlauncher/legacy/LegacyProxy.java
+    org/prismlauncher/lan/LanAgent.java
+    org/prismlauncher/lan/IntegratedServerPatch.java
 )
 
 set(LEGACY_SRC
@@ -39,7 +41,7 @@ set(LEGACY_SRC
     legacy/org/prismlauncher/legacy/LegacyProxy.java
 )
 
-add_jar(NewLaunch ${SRC})
+add_jar(NewLaunch ${SRC} MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/lan-manifest.mf)
 add_jar(NewLaunchLegacy ${LEGACY_SRC} INCLUDE_JARS NewLaunch)
 install_jar(NewLaunch "${JARS_DEST_DIR}")
 install_jar(NewLaunchLegacy "${JARS_DEST_DIR}")

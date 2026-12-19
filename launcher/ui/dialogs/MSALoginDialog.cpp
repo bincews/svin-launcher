@@ -60,7 +60,7 @@ QString formatError(const QString& reason)
     QString formatted;
     for (const auto& line : reason.split('\n')) {
         if (!line.isEmpty()) {
-            formatted += "<font color='red'>" + line + "</font><br />";
+            formatted += "<font color='red'>" + line.toHtmlEscaped() + "</font><br />";
         } else {
             formatted += "<br />";
         }
@@ -96,19 +96,20 @@ MSALoginDialog::MSALoginDialog(QWidget* parent) : QDialog(parent), ui(new Ui::MS
 int MSALoginDialog::exec()
 {
     // Setup the login task and start it
-    m_account = MinecraftAccount::createBlankMSA();
-    m_authflow_task.reset(new AuthFlow(m_account->accountData(), AuthFlow::Action::Login));
+    m_browserAccount = MinecraftAccount::createBlankMSA();
+    m_deviceAccount = MinecraftAccount::createBlankMSA();
+    m_authflow_task.reset(new AuthFlow(m_browserAccount->accountData(), AuthFlow::Action::Login));
     connect(m_authflow_task.get(), &Task::failed, this, &MSALoginDialog::onAuthFlowTaskFailed);
-    connect(m_authflow_task.get(), &Task::succeeded, this, &QDialog::accept);
+    connect(m_authflow_task.get(), &Task::succeeded, this, [this] { finishLogin(m_browserAccount, m_devicecode_task.get()); });
     connect(m_authflow_task.get(), &Task::aborted, this, &MSALoginDialog::reject);
     connect(m_authflow_task.get(), &Task::status, this, &MSALoginDialog::onAuthFlowStatus);
     connect(m_authflow_task.get(), &AuthFlow::authorizeWithBrowser, this, &MSALoginDialog::authorizeWithBrowser);
     connect(m_authflow_task.get(), &AuthFlow::authorizeWithBrowserWithExtra, this, &MSALoginDialog::authorizeWithBrowserWithExtra);
     connect(ui->buttonBox->button(QDialogButtonBox::Cancel), &QPushButton::clicked, m_authflow_task.get(), &Task::abort);
 
-    m_devicecode_task.reset(new AuthFlow(m_account->accountData(), AuthFlow::Action::DeviceCode));
+    m_devicecode_task.reset(new AuthFlow(m_deviceAccount->accountData(), AuthFlow::Action::DeviceCode));
     connect(m_devicecode_task.get(), &Task::failed, this, &MSALoginDialog::onDeviceCodeTaskFailed);
-    connect(m_devicecode_task.get(), &Task::succeeded, this, &QDialog::accept);
+    connect(m_devicecode_task.get(), &Task::succeeded, this, [this] { finishLogin(m_deviceAccount, m_authflow_task.get()); });
     connect(m_devicecode_task.get(), &Task::aborted, this, &MSALoginDialog::reject);
     connect(m_devicecode_task.get(), &Task::status, this, &MSALoginDialog::onDeviceFlowStatus);
     connect(m_devicecode_task.get(), &AuthFlow::authorizeWithBrowser, this, &MSALoginDialog::authorizeWithBrowser);
@@ -118,6 +119,17 @@ int MSALoginDialog::exec()
     QMetaObject::invokeMethod(m_devicecode_task.get(), &Task::start, Qt::QueuedConnection);
 
     return QDialog::exec();
+}
+
+void MSALoginDialog::finishLogin(const MinecraftAccountPtr& winner, AuthFlow* other)
+{
+    if (m_account)
+        return;
+    m_account = winner;
+    disconnect(other, nullptr, this, nullptr);
+    if (other->isRunning())
+        other->abort();
+    accept();
 }
 
 MSALoginDialog::~MSALoginDialog()
@@ -170,7 +182,7 @@ void paintQR(QPainter& painter, const QSize canvasSize, const QString& data, QCo
     Handle<QRcode, QRcode_free> qr{ QRcode_encodeString(data.toUtf8().constData(), 0, QRecLevel::QR_ECLEVEL_M, QRencodeMode::QR_MODE_8,
                                                         1) };
     if (!qr) {
-        qWarning() << "Unable to encode" << data << "as QR code";
+        qWarning() << "Unable to encode Microsoft sign-in QR code";
         return;
     }
 
@@ -246,6 +258,8 @@ void MSALoginDialog::onAuthFlowStatus(QString status)
 // Public interface
 MinecraftAccountPtr MSALoginDialog::newAccount(QWidget* parent)
 {
+    if (APPLICATION->getMSAClientID().isEmpty())
+        return nullptr;
     MSALoginDialog dlg(parent);
     if (dlg.exec() == QDialog::Accepted) {
         return dlg.m_account;

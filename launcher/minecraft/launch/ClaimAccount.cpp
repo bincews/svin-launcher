@@ -8,7 +8,14 @@ ClaimAccount::ClaimAccount(LaunchTask* parent, AuthSessionPtr session) : LaunchS
 {
     if (session->launchMode == LaunchMode::Normal) {
         auto accounts = APPLICATION->accounts();
-        m_account = accounts->getAccountByProfileName(session->player_name);
+        // A local and a Microsoft account can have the same visible name. Lock the actual
+        // authenticated profile so background refresh cannot invalidate the game's live token.
+        const int row = session->uuid.isEmpty() ? -1 : accounts->findAccountByProfileId(session->uuid);
+        if (row >= 0) {
+            const auto candidate = accounts->at(row);
+            if (candidate->typeString() == session->user_type)
+                m_account = candidate;
+        }
     }
 }
 

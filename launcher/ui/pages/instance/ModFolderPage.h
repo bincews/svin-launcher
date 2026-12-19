@@ -78,9 +78,6 @@ class ModFolderPage : public ExternalResourcesPage {
     ModFolderModel* m_model;
     QPointer<ResourceDownload::ResourceDownloadDialog> m_downloadDialog;
 
-   private:
-    void openModDownload(const QString& modrinthProject = {});
-    QAction* m_elySkinAction = nullptr;
 };
 
 class CoreModFolderPage : public ModFolderPage {

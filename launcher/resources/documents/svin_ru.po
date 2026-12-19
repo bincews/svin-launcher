@@ -214,11 +214,174 @@ msgctxt "HorizonPrepare"
 msgid "Horizon preparation failed (exit code %1)."
 msgstr "Не удалось подготовить Horizon (код %1)."
 
-msgctxt "ModFolderPage"
-msgid "Ely.by skins in Minecraft"
-msgstr "Скины Ely.by в Minecraft"
+msgctxt "APIPage"
+msgid "Svin &Microsoft application ID"
+msgstr "Идентификатор приложения Svin для &Microsoft"
 
-msgctxt "ModFolderPage"
-msgid "This instance needs a mod loader supported by Modrinth."
-msgstr "Для этой сборки нужен загрузчик модов, поддерживаемый Modrinth."
+msgctxt "APIPage"
+msgid "Application (client) ID"
+msgstr "Идентификатор приложения (клиента)"
 
+msgctxt "APIPage"
+msgid "Use the application ID approved for Svin Launcher."
+msgstr "Укажи идентификатор приложения, одобренного для Svin Launcher."
+
+msgctxt "APIPage"
+msgid "Microsoft sign-in"
+msgstr "Вход через Microsoft"
+
+msgctxt "APIPage"
+msgid "Enter a valid Svin application ID or leave the field empty."
+msgstr "Введи корректный идентификатор приложения Svin или оставь поле пустым."
+
+msgctxt "APIPage"
+msgid "Services"
+msgstr "Сервисы"
+
+msgctxt "AccountListPage"
+msgid "Set the Svin application ID in Settings > Services."
+msgstr "Укажи идентификатор приложения Svin в разделе «Настройки → Сервисы»."
+
+msgctxt "AccountListPage"
+msgid "Add a local profile to play with a nickname."
+msgstr "Добавь локальный профиль для игры под своим ником."
+
+msgctxt "AccountListPage"
+msgid "&Add Microsoft"
+msgstr "Добавить &Microsoft"
+
+msgctxt "AccountListPage"
+msgid "Add &Offline"
+msgstr "Добавить &локальный профиль"
+
+msgctxt "AccountListPage"
+msgid "&Set Default"
+msgstr "Выбрать по &умолчанию"
+
+msgctxt "AccountListPage"
+msgid "&No Default"
+msgstr "&Без профиля по умолчанию"
+
+msgctxt "AccountListPage"
+msgid "&Manage Skins"
+msgstr "Управление &скинами"
+
+msgctxt "AccountListPage"
+msgid "Manage Skins"
+msgstr "Управление скинами"
+
+msgctxt "AccountListPage"
+msgid "Accounts"
+msgstr "Учётные записи"
+
+msgctxt "MainWindow"
+msgid "%1 (Microsoft)"
+msgstr "%1 (Microsoft)"
+
+msgctxt "MainWindow"
+msgid "%1 (local)"
+msgstr "%1 (локальный)"
+
+msgctxt "MainWindow"
+msgid "&Manage Accounts..."
+msgstr "&Управление учётными записями…"
+
+msgctxt "MainWindow"
+msgid "No Default Account"
+msgstr "Без профиля по умолчанию"
+
+msgctxt "MainWindow"
+msgid "Accounts"
+msgstr "Учётные записи"
+
+msgctxt "LoginWizardPage"
+msgid "Add Microsoft account"
+msgstr "Добавить учётную запись Microsoft"
+
+msgctxt "LoginWizardPage"
+msgid "Sign in now or choose an account later from the accounts menu."
+msgstr "Войди сейчас или выбери профиль позже в меню учётных записей."
+
+msgctxt "LoginWizardPage"
+msgid "<html><head/><body><p><span style=\" font-size:14pt; font-weight:600;\">Add Microsoft account</span></p></body></html>"
+msgstr "<html><head/><body><p><span style=\" font-size:14pt; font-weight:600;\">Добавить учётную запись Microsoft</span></p></body></html>"
+
+msgctxt "MSALoginDialog"
+msgid "Add Microsoft Account"
+msgstr "Добавить учётную запись Microsoft"
+
+msgctxt "MSALoginDialog"
+msgid "Sign in with Microsoft"
+msgstr "Войти через Microsoft"
+
+msgctxt "MSALoginDialog"
+msgid "Please wait..."
+msgstr "Подожди…"
+
+msgctxt "MSALoginDialog"
+msgid "Copy code to clipboard"
+msgstr "Скопировать код"
+
+msgctxt "MSALoginDialog"
+msgid "Or"
+msgstr "Или"
+
+msgctxt "MSALoginDialog"
+msgid "Open %1 or scan the QR and enter the above code if needed."
+msgstr "Открой %1 или отсканируй QR-код. Если потребуется, введи код выше."
+
+msgctxt "MSALoginDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+msgctxt "MSAStep"
+msgid "Sign-in finished. You can close this tab and return to Svin Launcher."
+msgstr "Вход завершён. Можно закрыть эту вкладку и вернуться в Svin Launcher."
+
+msgctxt "MSAStep"
+msgid "Microsoft sign-in is not configured for Svin Launcher."
+msgstr "Вход через Microsoft для Svin Launcher не настроен."
+
+msgctxt "MSADeviceCodeStep"
+msgid "Microsoft sign-in is not configured for Svin Launcher."
+msgstr "Вход через Microsoft для Svin Launcher не настроен."
+
+msgctxt "MSADeviceCodeStep"
+msgid "Microsoft returned an incomplete sign-in response."
+msgstr "Microsoft не вернул все данные, необходимые для входа."
+
+msgctxt "EntitlementsStep"
+msgid "Unable to verify the Minecraft Java Edition license: %1"
+msgstr "Не удалось проверить лицензию Minecraft Java Edition: %1"
+
+msgctxt "EntitlementsStep"
+msgid "The Minecraft license response could not be read."
+msgstr "Не удалось прочитать ответ о лицензии Minecraft."
+
+msgctxt "EntitlementsStep"
+msgid "This Microsoft account has no active Minecraft Java Edition license."
+msgstr "У этой учётной записи Microsoft нет действующей лицензии Minecraft Java Edition."
+
+msgctxt "LauncherLoginStep"
+msgid "Minecraft Services denied access (403). Verify that the Svin application is approved for the Java Edition APIs."
+msgstr "Сервисы Minecraft отказали в доступе (403). Проверь, что приложению Svin одобрен доступ к API Java Edition."
+
+msgctxt "LauncherPartLaunch"
+msgid "Horizon supports local profiles only. Use Minecraft Java for Microsoft accounts."
+msgstr "Horizon поддерживает только локальные профили. Для учётной записи Microsoft выбери Minecraft Java."
+
+msgctxt "LaunchController"
+msgid "Microsoft sign-in did not return a licensed Minecraft profile. Sign in again."
+msgstr "Не удалось получить профиль Minecraft с действующей лицензией. Войди в Microsoft ещё раз."
+
+msgctxt "MinecraftInstance"
+msgid "<XBOX ID>"
+msgstr "<XBOX ID>"
+
+msgctxt "MSAStep"
+msgid "Microsoft returned an incomplete sign-in response."
+msgstr "Microsoft не вернул все данные, необходимые для входа."
+
+msgctxt "LaunchController"
+msgid "Sign in with the same Microsoft account to refresh this profile."
+msgstr "Чтобы обновить этот профиль, войди в ту же учётную запись Microsoft."

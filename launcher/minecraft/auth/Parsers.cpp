@@ -1,4 +1,5 @@
 #include "Parsers.h"
+#include <utility>
 #include "Json.h"
 #include "Logging.h"
 #include "Result.h"
@@ -75,7 +76,6 @@ bool getNumber(QJsonValue value, int64_t& out)
 bool parseXTokenResponse(const QByteArray& data, Token& output, QString name)
 {
     qDebug() << "Parsing" << name << ":";
-    qCDebug(authCredentials()) << data;
     auto obj = Json::requireObject(data, "xbox live auth response");
     if (!obj) {
         qWarning() << "Failed to parse response from user.auth.xboxlive.com as JSON:" << obj.error();
@@ -130,10 +130,10 @@ bool parseXTokenResponse(const QByteArray& data, Token& output, QString name)
     return true;
 }
 
-bool parseMinecraftProfile(const QByteArray& data, MinecraftProfile& output)
+bool parseMinecraftProfile(const QByteArray& data, MinecraftProfile& current)
 {
     qDebug() << "Parsing Minecraft profile...";
-    qCDebug(authCredentials()) << data;
+    MinecraftProfile output; // A refresh replaces the previous official skin and cape set.
 
     auto obj = Json::requireObject(data, "xbox live profile response");
     if (!obj) {
@@ -188,9 +188,6 @@ bool parseMinecraftProfile(const QByteArray& data, MinecraftProfile& output)
         if (!getString(capeObj.value("state"), state)) {
             continue;
         }
-        if (state == "ACTIVE") {
-            currentCape = capeOut.id;
-        }
         if (!getString(capeObj.value("url"), capeOut.url)) {
             continue;
         }
@@ -199,10 +196,13 @@ bool parseMinecraftProfile(const QByteArray& data, MinecraftProfile& output)
             continue;
         }
 
+        if (state == "ACTIVE")
+            currentCape = capeOut.id;
         output.capes[capeOut.id] = capeOut;
     }
     output.currentCape = currentCape;
     output.validity = Validity::Certain;
+    current = std::move(output);
     return true;
 }
 
@@ -272,7 +272,6 @@ decoded base64 "value":
 Result<> parseMinecraftProfileMojang(const QByteArray& data, MinecraftProfile& output)
 {
     qDebug() << "Parsing Minecraft profile...";
-    qCDebug(authCredentials()) << data;
 
     TRY_INTO(auto obj, Json::requireObject(data, "mojang minecraft profile"))
 
@@ -351,7 +350,6 @@ Result<> parseMinecraftProfileMojang(const QByteArray& data, MinecraftProfile& o
 bool parseMinecraftEntitlements(const QByteArray& data, MinecraftEntitlement& output)
 {
     qDebug() << "Parsing Minecraft entitlements...";
-    qCDebug(authCredentials()) << data;
 
     auto obj = Json::requireObject(data, "xbox live entitlements response");
     if (!obj) {
@@ -362,6 +360,8 @@ bool parseMinecraftEntitlements(const QByteArray& data, MinecraftEntitlement& ou
     output.canPlayMinecraft = false;
     output.ownsMinecraft = false;
 
+    if (!obj->value("items").isArray())
+        return false;
     auto itemsArray = obj->value("items").toArray();
     for (auto item : itemsArray) {
         auto itemObj = item.toObject();
@@ -383,7 +383,6 @@ bool parseMinecraftEntitlements(const QByteArray& data, MinecraftEntitlement& ou
 bool parseMojangResponse(const QByteArray& data, Token& output)
 {
     qDebug() << "Parsing Mojang response...";
-    qCDebug(authCredentials()) << data;
 
     auto obj = Json::requireObject(data, "mojang login response");
     if (!obj) {

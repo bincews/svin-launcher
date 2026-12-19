@@ -104,6 +104,7 @@
 #include <QStyleFactory>
 #include <QStyleHints>
 #include <QTranslator>
+#include <QUuid>
 #include <QWindow>
 #include <utility>
 
@@ -916,8 +917,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("WorldTools", "{}");
 
-        // Custom Microsoft Authentication Client ID
-        m_settings->registerSetting("MSAClientIDOverride", "");
+        // Do not import an arbitrary OAuth identity from a previous Prism installation.
+        auto msaId = m_settings->registerSetting("SvinMSAClientID", "");
+        connect(msaId.get(), &Setting::SettingChanged, this, &Application::updateCapabilities);
+        connect(msaId.get(), &Setting::settingReset, this, &Application::updateCapabilities);
 
         // Custom Flame API Key
         m_settings->registerSetting({ "FlameKeyOverride", "CFKeyOverride" }, "");
@@ -1955,12 +1958,12 @@ QString Application::getJarPath(const QString& jarFile)
 
 QString Application::getMSAClientID()
 {
-    QString clientIDOverride = m_settings->get("MSAClientIDOverride").toString();
-    if (!clientIDOverride.isEmpty()) {
-        return clientIDOverride;
-    }
-
-    return BuildConfig.MSA_CLIENT_ID;
+    const auto id = (BuildConfig.MSA_CLIENT_ID.isEmpty()
+                        ? m_settings->get("SvinMSAClientID").toString()
+                        : BuildConfig.MSA_CLIENT_ID).trimmed();
+    const QUuid guid(id);
+    const auto canonical = guid.toString(QUuid::WithoutBraces);
+    return !guid.isNull() && canonical.compare(id, Qt::CaseInsensitive) == 0 ? canonical : QString();
 }
 
 QString Application::getFlameAPIKey()

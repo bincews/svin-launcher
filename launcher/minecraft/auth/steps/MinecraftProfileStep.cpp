@@ -49,8 +49,6 @@ void MinecraftProfileStep::onRequestDone(QByteArray* response)
         qWarning() << " Internal error no.:" << m_request->error();
         qWarning() << " Error string      :" << m_request->errorString();
 
-        qWarning() << " Response:";
-        qWarning() << QString::fromUtf8(*response);
 
         if (Net::isApplicationError(m_request->error()) && !Net::isServerError(m_request->error())) {
             emit finished(AccountTaskState::STATE_FAILED_SOFT,
@@ -63,7 +61,6 @@ void MinecraftProfileStep::onRequestDone(QByteArray* response)
         return;
     }
     if (!Parsers::parseMinecraftProfile(*response, m_data->minecraftProfile)) {
-        m_data->minecraftProfile = MinecraftProfile();
         emit finished(AccountTaskState::STATE_FAILED_SOFT, tr("Minecraft Java profile response could not be parsed"));
         return;
     }

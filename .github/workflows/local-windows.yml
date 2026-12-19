@@ -30,7 +30,7 @@ jobs:
           LOCAL_CURSEFORGE_API_KEY: ${{ secrets.LOCAL_CURSEFORGE_API_KEY }}
           LOCAL_MSA_CLIENT_ID: ${{ vars.LOCAL_MSA_CLIENT_ID }}
         run: |
-          cmake --preset ci "-DVCPKG_HOST_TRIPLET=$env:VCPKG_TRIPLET" "-DVCPKG_TARGET_TRIPLET=$env:VCPKG_TRIPLET" "-DLauncher_CURSEFORGE_API_KEY=$env:LOCAL_CURSEFORGE_API_KEY" "-DLauncher_MSA_CLIENT_ID=$env:LOCAL_MSA_CLIENT_ID"
+          cmake --preset ci "-DVCPKG_HOST_TRIPLET=$env:VCPKG_TRIPLET" "-DVCPKG_TARGET_TRIPLET=$env:VCPKG_TRIPLET" "-DLauncher_CURSEFORGE_API_KEY=$env:LOCAL_CURSEFORGE_API_KEY" "-DSVIN_MSA_CLIENT_ID=$env:LOCAL_MSA_CLIENT_ID"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile
         run: cmake --build --preset ci --config Release

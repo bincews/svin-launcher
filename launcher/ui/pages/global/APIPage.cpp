@@ -61,7 +61,8 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
 
     static const QRegularExpression s_validUrlRegExp("https?://.+");
     static const QRegularExpression s_validMSAClientID(
-        QRegularExpression::anchoredPattern("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"));
+        QRegularExpression::anchoredPattern("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
+        QRegularExpression::CaseInsensitiveOption);
 
     ui->setupUi(this);
 
@@ -139,8 +140,10 @@ void APIPage::loadSettings()
         ui->FallbackMRBlockedMods->setChecked(fallbackMRBlockedMods);
     }
 
-    QString msaClientID = s->get("MSAClientIDOverride").toString();
-    ui->msaClientID->setText(msaClientID);
+    const QString configuredId = BuildConfig.MSA_CLIENT_ID.trimmed();
+    ui->msaClientID->setReadOnly(!configuredId.isEmpty());
+    ui->msaClientID->setText(configuredId.isEmpty() ? s->get("SvinMSAClientID").toString() : configuredId);
+    ui->label_3->setVisible(configuredId.isEmpty());
     QString metaURL = s->get("MetaURLOverride").toString();
     ui->metaURL->setText(metaURL);
     ui->metaRefreshOnLaunchCB->setCheckState(s->get("MetaRefreshOnLaunch").toBool() ? Qt::Checked : Qt::Unchecked);
@@ -164,8 +167,8 @@ void APIPage::applySettings()
     s->set("PastebinType", ui->pasteTypeComboBox->currentData().toInt());
     s->set("PastebinCustomAPIBase", ui->baseURLEntry->text());
 
-    QString msaClientID = ui->msaClientID->text();
-    s->set("MSAClientIDOverride", msaClientID);
+    if (!ui->msaClientID->isReadOnly())
+        s->set("SvinMSAClientID", ui->msaClientID->text().trimmed().toLower());
     QUrl metaURL(ui->metaURL->text());
     QUrl resourceURL(ui->resourceURL->text());
     QUrl fmlLibsURL(ui->legacyFMLLibsURL->text());
@@ -208,6 +211,13 @@ void APIPage::applySettings()
 
 bool APIPage::apply()
 {
+    const QString id = ui->msaClientID->text().trimmed();
+    if (!ui->msaClientID->isReadOnly() && !id.isEmpty() &&
+        (!ui->msaClientID->hasAcceptableInput() || id == QStringLiteral("00000000-0000-0000-0000-000000000000"))) {
+        QMessageBox::warning(this, tr("Microsoft sign-in"), tr("Enter a valid Svin application ID or leave the field empty."));
+        ui->msaClientID->setFocus();
+        return false;
+    }
     applySettings();
     return true;
 }

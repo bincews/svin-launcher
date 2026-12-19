@@ -36,145 +36,110 @@
 #include "MSAStep.h"
 
 #include <QAbstractOAuth2>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QOAuthHttpServerReplyHandler>
 #include <QOAuthOobReplyHandler>
 
 #include "Application.h"
-#include "BuildConfig.h"
-#include "FileSystem.h"
 
-#include <QProcess>
-#include <QSettings>
-#include <QStandardPaths>
+#include <QHostAddress>
 
-bool isSchemeHandlerRegistered()
-{
-#ifdef Q_OS_LINUX
-    QProcess process;
-    process.start("xdg-mime", { "query", "default", "x-scheme-handler/" + BuildConfig.LAUNCHER_APP_BINARY_NAME });
-    process.waitForFinished();
-    QString output = process.readAllStandardOutput().trimmed();
+namespace {
 
-    return output.contains(APPLICATION->desktopFileName());
+class RefreshReplyHandler final : public QOAuthOobReplyHandler {
+public:
+    RefreshReplyHandler(bool& grantRevoked, QObject* parent) : QOAuthOobReplyHandler(parent), m_grantRevoked(grantRevoked) {}
 
-#elif defined(Q_OS_WIN)
-    QString regPath = QString("HKEY_CURRENT_USER\\Software\\Classes\\%1").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME);
-    QSettings settings(regPath, QSettings::NativeFormat);
-
-    const QString registeredRunCommand = settings.value("shell/open/command/.").toString().replace("\\", "/");
-    return registeredRunCommand.contains(QCoreApplication::applicationFilePath());
-#endif
-    return true;
-}
-
-class CustomOAuthOobReplyHandler : public QOAuthOobReplyHandler {
-    Q_OBJECT
-
-   public:
-    explicit CustomOAuthOobReplyHandler(QObject* parent = nullptr) : QOAuthOobReplyHandler(parent)
-    {
-        connect(APPLICATION, &Application::oauthReplyRecieved, this, &QOAuthOobReplyHandler::callbackReceived);
-    }
-    ~CustomOAuthOobReplyHandler() override
-    {
-        disconnect(APPLICATION, &Application::oauthReplyRecieved, this, &QOAuthOobReplyHandler::callbackReceived);
-    }
-    QString callback() const override { return BuildConfig.LAUNCHER_APP_BINARY_NAME + "://oauth/microsoft"; }
-
-   protected:
+protected:
     void networkReplyFinished(QNetworkReply* reply) override
     {
-        if (reply->error() != QNetworkReply::NoError) {
-            qWarning() << "OAuth2 request failed:" << reply->readAll();
+        // Qt 6.11.2 discards OAuth error bodies on non-2xx responses. Look only
+        // for the structured invalid_grant code, never use or log the payload.
+        constexpr qint64 maxErrorBytes = 16 * 1024;
+        if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 400 &&
+            reply->bytesAvailable() <= maxErrorBytes) {
+            const auto response = QJsonDocument::fromJson(reply->peek(maxErrorBytes));
+            if (response.object().value(QStringLiteral("error")).toString() == QLatin1String("invalid_grant")) {
+                m_grantRevoked = true;
+                emit tokenRequestErrorOccurred(QAbstractOAuth::Error::ServerError, QStringLiteral("Saved Microsoft grant is no longer valid"));
+                return;
+            }
         }
-
         QOAuthOobReplyHandler::networkReplyFinished(reply);
     }
+
+private:
+    bool& m_grantRevoked;
 };
 
-class LoggingOAuthHttpServerReplyHandler final : public QOAuthHttpServerReplyHandler {
-    Q_OBJECT
+} // namespace
 
-   public:
-    explicit LoggingOAuthHttpServerReplyHandler(QObject* parent = nullptr) : QOAuthHttpServerReplyHandler(parent) {}
 
-   protected:
-    void networkReplyFinished(QNetworkReply* reply) override
-    {
-        if (reply->error() != QNetworkReply::NoError) {
-            qWarning() << "OAuth2 request failed:" << reply->readAll();
-        }
+MSAStep::MSAStep(AccountData* data, bool silent)
+    : MSAStep(data, silent, APPLICATION->getMSAClientID(), APPLICATION->network())
+{}
 
-        QOAuthHttpServerReplyHandler::networkReplyFinished(reply);
-    }
-};
-
-MSAStep::MSAStep(AccountData* data, bool silent) : AuthStep(data), m_silent(silent)
+MSAStep::MSAStep(AccountData* data, bool silent, const QString& clientId, QNetworkAccessManager* network)
+    : AuthStep(data), m_silent(silent), m_clientId(clientId)
 {
-    m_clientId = APPLICATION->getMSAClientID();
-    if (QCoreApplication::applicationFilePath().startsWith("/tmp/.mount_") || APPLICATION->isPortable() || !isSchemeHandlerRegistered())
-
-    {
-        auto replyHandler = new LoggingOAuthHttpServerReplyHandler(this);
-        replyHandler->setCallbackText(QString(R"XXX(
-    <noscript>
-      <meta http-equiv="Refresh" content="0; URL=%1" />
-    </noscript>
-    Login Successful, redirecting...
-    <script>
-      window.location.replace("%1");
-    </script>
-    )XXX")
-                                          .arg(BuildConfig.LOGIN_CALLBACK_URL));
-        m_oauth2.setReplyHandler(replyHandler);
-    } else {
-        m_oauth2.setReplyHandler(new CustomOAuthOobReplyHandler(this));
+    if (!silent && !m_clientId.isEmpty()) {
+        // Loopback only, even when a VPN adapter exists. A random port is normal
+        // for desktop OAuth; register the localhost URI, not a particular port.
+        auto* handler = new QOAuthHttpServerReplyHandler(QHostAddress::LocalHost, 0, this);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+        handler->setCallbackHost(QStringLiteral("localhost"));
+#endif
+        handler->setCallbackText(tr("Sign-in finished. You can close this tab and return to Svin Launcher."));
+        m_oauth2.setReplyHandler(handler);
+    } else if (silent) {
+        // Refresh needs a token-reply parser only, never a browser or local listener.
+        m_oauth2.setReplyHandler(new RefreshReplyHandler(m_grantRevoked, this));
     }
+    m_oauth2.setPkceMethod(QOAuth2AuthorizationCodeFlow::PkceMethod::S256);
     m_oauth2.setAuthorizationUrl(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"));
     m_oauth2.setAccessTokenUrl(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/token"));
     m_oauth2.setScope("XboxLive.SignIn XboxLive.offline_access");
     m_oauth2.setClientIdentifier(m_clientId);
-    m_oauth2.setNetworkAccessManager(APPLICATION->network());
+    m_oauth2.setNetworkAccessManager(network);
 
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::granted, this, [this] {
+        if (m_oauth2.token().isEmpty() || m_oauth2.refreshToken().isEmpty()) {
+            emit finished(m_silent ? AccountTaskState::STATE_DISABLED : AccountTaskState::STATE_FAILED_HARD,
+                          tr("Microsoft returned an incomplete sign-in response."));
+            return;
+        }
         m_data->msaClientID = m_oauth2.clientIdentifier();
         m_data->msaToken.issueInstant = QDateTime::currentDateTimeUtc();
         m_data->msaToken.notAfter = m_oauth2.expirationAt();
-        m_data->msaToken.extra = m_oauth2.extraTokens();
+        m_data->msaToken.extra.clear(); // No raw OAuth response in the portable account store.
         m_data->msaToken.refresh_token = m_oauth2.refreshToken();
         m_data->msaToken.token = m_oauth2.token();
         emit finished(AccountTaskState::STATE_WORKING, tr("Got MSA token"));
     });
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::authorizeWithBrowser, this, &MSAStep::authorizeWithBrowser);
-    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::requestFailed, this, [this, silent](const QAbstractOAuth2::Error err) {
+    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::error, this,
+            [this](const QString& name, const QString&, const QUrl&) {
+                // Qt follows this detail signal with requestFailed. Finish exactly once;
+                // do not log server-provided descriptions or callback URLs.
+                m_grantRevoked = name == QStringLiteral("invalid_grant");
+            });
+    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::requestFailed, this, [this](const QAbstractOAuth2::Error err) {
         auto state = AccountTaskState::STATE_FAILED_HARD;
-        if (m_oauth2.status() == QAbstractOAuth::Status::Granted || silent) {
-            if (err == QAbstractOAuth2::Error::NetworkError) {
+        if (m_silent || m_oauth2.status() == QAbstractOAuth::Status::Granted) {
+            if (m_silent && m_grantRevoked)
+                state = AccountTaskState::STATE_DISABLED;
+            else if (err == QAbstractOAuth2::Error::NetworkError)
                 state = AccountTaskState::STATE_OFFLINE;
-            } else {
+            else
                 state = AccountTaskState::STATE_FAILED_SOFT;
-            }
         }
-        auto message = tr("Microsoft user authentication failed.");
-        if (silent) {
-            message = tr("Failed to refresh token.");
-        }
+        const auto message = m_silent ? tr("Failed to refresh token.") : tr("Microsoft user authentication failed.");
         qWarning() << message;
         emit finished(state, message);
     });
-    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::error, this,
-            [this](const QString& error, const QString& errorDescription, const QUrl& uri) {
-                qWarning() << "Failed to login because" << error << errorDescription;
-                emit finished(AccountTaskState::STATE_FAILED_HARD, errorDescription);
-            });
-
-    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::extraTokensChanged, this,
-            [this](const QVariantMap& tokens) { m_data->msaToken.extra = tokens; });
-
-    connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::clientIdentifierChanged, this,
-            [this](const QString& clientIdentifier) { m_data->msaClientID = clientIdentifier; });
 }
 
 QString MSAStep::describe()
@@ -184,8 +149,13 @@ QString MSAStep::describe()
 
 void MSAStep::perform()
 {
+    m_grantRevoked = false;
+    if (m_clientId.isEmpty()) {
+        emit finished(AccountTaskState::STATE_DISABLED, tr("Microsoft sign-in is not configured for Svin Launcher."));
+        return;
+    }
     if (m_silent) {
-        if (m_data->msaClientID != m_clientId) {
+        if (m_data->msaClientID.compare(m_clientId, Qt::CaseInsensitive) != 0) {
             emit finished(AccountTaskState::STATE_DISABLED,
                           tr("Microsoft user authentication failed - client identification has changed."));
             return;
@@ -194,16 +164,25 @@ void MSAStep::perform()
             emit finished(AccountTaskState::STATE_DISABLED, tr("Microsoft user authentication failed - refresh token is empty."));
             return;
         }
+        m_oauth2.setModifyParametersFunction([](QAbstractOAuth::Stage stage, QMultiMap<QString, QVariant>* map) {
+            map->remove(QStringLiteral("client_secret")); // Desktop clients have no secret.
+            if (stage == QAbstractOAuth::Stage::RefreshingAccessToken)
+                map->remove(QStringLiteral("redirect_uri")); // No callback during a refresh-token grant.
+        });
         m_oauth2.setRefreshToken(m_data->msaToken.refresh_token);
         m_oauth2.refreshAccessToken();
     } else {
         m_oauth2.setModifyParametersFunction(
-            [](QAbstractOAuth::Stage stage, QMultiMap<QString, QVariant>* map) { map->insert("prompt", "select_account"); });
+            [](QAbstractOAuth::Stage stage, QMultiMap<QString, QVariant>* map) {
+                map->remove(QStringLiteral("client_secret"));
+                if (stage == QAbstractOAuth::Stage::RequestingAuthorization)
+                    map->insert("prompt", "select_account");
+            });
 
+        const auto internalId = m_data->internalId;
         *m_data = AccountData();
+        m_data->internalId = internalId;
         m_data->msaClientID = m_clientId;
         m_oauth2.grant();
     }
 }
-
-#include "MSAStep.moc"

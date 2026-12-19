@@ -15,6 +15,7 @@ It supports local profiles, multiple game versions, and separate instances with 
 
 - **Separate instances.** Each instance has its own Minecraft version, mod loader, mods, resource packs, shaders, and settings. Instances can be copied, imported, and exported.
 - **Local profiles.** Choose a username in the launcher. Svin loads Ely.by skins by username in supported Minecraft versions.
+- **LAN multiplayer.** Local profiles automatically host worlds without session verification. Works with direct LAN connections and virtual LAN tools.
 - **Mod management.** Prism's tools for installing loaders, managing mods, and browsing Modrinth are included. CurseForge requires your own API key.
 - **Java and memory.** Use automatic Java selection or a custom Java installation, with global and per-instance memory settings.
 - **Game downloads.** A regular launch downloads missing libraries and assets. An offline launch uses files already downloaded.
@@ -32,7 +33,7 @@ Svin has its own name, pig icon, help pages, and repository links. Bundled servi
 
 Local profiles work in single-player and on servers that accept players without Microsoft account verification. Servers that require verification need an authenticated account.
 
-Microsoft sign-in and CurseForge are not configured in the distributed build. They require your own application keys, listed in the [build instructions](BUILDING.md#service-keys). Modrinth works without these keys.
+Switch between saved local and Microsoft accounts from the account menu. Microsoft sign-in requires an approved application ID, which can be set under Settings → Services. See [Microsoft setup](docs/MICROSOFT-SETUP.md). CurseForge requires a separate API key. Modrinth works with its public API.
 
 ## Game versions and updates
 
@@ -44,9 +45,9 @@ On Windows x64, you can create a **26.3 — Horizon (Rust)** instance. Open **Ad
 
 ## Current build
 
-**r9** is a portable Windows x64 build. Run `svinlauncher.exe`. Settings are stored in `svinlauncher.cfg`, and settings from earlier versions migrate automatically.
+**r10** is a portable Windows x64 build. Run `svinlauncher.exe`. Settings are stored in `svinlauncher.cfg`, and settings from earlier versions migrate automatically.
 
-Regular and offline launches of Minecraft 1.21.10 with Fabric 0.19.5, nine mods, and Complementary Reimagined have been checked on Windows 11. Forge, NeoForge, and Quilt support is inherited from Prism and has not been tested separately. See [verification details](LOCAL-FORK.md#verification).
+Regular and offline launches of Minecraft 1.21.10 with Fabric 0.19.5, nine mods, and Complementary Reimagined have been checked on Windows 11. Forge, NeoForge, and Quilt support is inherited from Prism and has not been tested separately. The LAN agent passed compatibility checks on 98 stable releases from 1.3.1 through 26.4.1. On 26.3, two local clients connected to the same LAN world and loaded both Ely.by skins. Microsoft sign-in has been tested with fixtures and awaits an approved application ID. See [verification details](LOCAL-FORK.md#verification).
 
 ## Documentation
 

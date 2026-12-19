@@ -237,7 +237,7 @@
           <item>
            <widget class="QLabel" name="msaClientIDLabel">
             <property name="text">
-             <string>&amp;Microsoft Authentication</string>
+             <string>Svin &amp;Microsoft application ID</string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>
@@ -256,14 +256,14 @@
           <item>
            <widget class="QLineEdit" name="msaClientID">
             <property name="placeholderText">
-             <string>Use Default</string>
+             <string>Application (client) ID</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QLabel" name="label_3">
             <property name="text">
-             <string>Note: you probably don't need to set this if logging in via Microsoft Authentication already works.</string>
+             <string>Use the application ID approved for Svin Launcher.</string>
             </property>
             <property name="textFormat">
              <enum>Qt::RichText</enum>

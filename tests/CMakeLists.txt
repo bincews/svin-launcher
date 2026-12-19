@@ -2,8 +2,11 @@ project(tests)
 include(ECMMarkAsTest)
 include(ECMMarkNonGuiExecutable)
 
+add_test(NAME MsaClientConfiguration COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/MsaClientConfiguration.cmake")
+
 set(TEST_SOURCES
     MetadataCache_test.cpp
+    SvinMicrosoftAuth_test.cpp
     OfflineAccount_test.cpp
     FileSystem_test.cpp
     GZip_test.cpp

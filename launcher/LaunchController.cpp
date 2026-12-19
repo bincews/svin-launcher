@@ -83,14 +83,17 @@ void LaunchController::decideAccount()
         return;
     }
 
-    // Select the account to use. If the instance has a specific account set, that will be used. Otherwise, the default account will be used
+    // Explicit launch overrides were handled above. A toolbar selection wins on the next launch.
+    // Keep saved per-instance defaults intact and use them when no global account is selected.
     auto* accounts = APPLICATION->accounts();
-    const auto instanceAccountId = m_instance->settings()->get("InstanceAccountId").toString();
-    const auto instanceAccountIndex = accounts->findAccountByProfileId(instanceAccountId);
-    if (instanceAccountIndex == -1 || instanceAccountId.isEmpty()) {
-        m_accountToUse = accounts->defaultAccount();
-    } else {
-        m_accountToUse = accounts->at(instanceAccountIndex);
+    m_accountToUse = accounts->defaultAccount();
+    if (!m_accountToUse) {
+        const auto instanceAccountId = m_instance->settings()->get("InstanceAccountId").toString();
+        if (!instanceAccountId.isEmpty()) {
+            const auto index = accounts->findAccountByProfileId(instanceAccountId);
+            if (index >= 0)
+                m_accountToUse = accounts->at(index);
+        }
     }
 
     if (!accounts->anyAccountIsValid()) {
@@ -140,12 +143,8 @@ LaunchDecision LaunchController::decideLaunchMode()
         return LaunchDecision::Continue;
     }
 
-    const auto accountToCheck = m_accountToUse->ownsMinecraft() ? m_accountToUse : nullptr;
-
-    if (!accountToCheck) {
-        m_actualLaunchMode = LaunchMode::Demo;
-        return LaunchDecision::Continue;
-    }
+    // Check eligibility after refresh: cached entitlement data can be out of date.
+    const auto accountToCheck = m_accountToUse;
 
     auto state = accountToCheck->accountState();
     const bool needsRefresh =
@@ -188,6 +187,10 @@ LaunchDecision LaunchController::decideLaunchMode()
             reauthReason = tr("'%1' no longer exists on the servers").arg(accountToCheck->profileName());
             break;
         default:
+            if (!accountToCheck->hasMinecraftEntitlement()) {
+                m_actualLaunchMode = LaunchMode::Demo;
+                return LaunchDecision::Continue;
+            }
             m_actualLaunchMode =
                 state == AccountState::Online && m_wantedLaunchMode == LaunchMode::Normal ? LaunchMode::Normal : LaunchMode::Offline;
             return LaunchDecision::Continue;  // All good to go
@@ -305,18 +308,31 @@ void LaunchController::login()
         return;
     }
 
-    m_session = createSession();
-
-    if (m_accountToUse->accountType() != AccountType::Offline) {
-        if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
-            // Now handle setting up a profile name here...
+    if (m_accountToUse->accountType() == AccountType::MSA && m_actualLaunchMode == LaunchMode::Normal) {
+        if (!m_accountToUse->hasProfile()) {
             if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
                 emitAborted();
                 return;
             }
+            // Profile creation returns before the account cache is updated; fetch the official identity first.
+            auto refresh = m_accountToUse->refresh();
+            ProgressDialog progress(m_parentWidget);
+            if (progress.execWithTask(refresh.get()) != QDialog::Accepted) {
+                emitAborted();
+                return;
+            }
         }
+        if (!m_accountToUse->hasMinecraftEntitlement() || !m_accountToUse->hasProfile() ||
+            m_accountToUse->accessToken().isEmpty() || m_accountToUse->accessToken() == QStringLiteral("0")) {
+            emitFailed(tr("Microsoft sign-in did not return a licensed Minecraft profile. Sign in again."));
+            return;
+        }
+    }
 
-        if (m_actualLaunchMode == LaunchMode::Offline && m_accountToUse->accountType() != AccountType::Offline) {
+    m_session = createSession();
+
+    if (m_accountToUse->accountType() != AccountType::Offline) {
+        if (m_actualLaunchMode == LaunchMode::Offline) {
             bool ok = false;
             QString name = m_offlineName;
             if (name.isEmpty()) {
@@ -345,7 +361,13 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
             auto newAccount = MSALoginDialog::newAccount(m_parentWidget);
 
             if (newAccount != nullptr) {
-                accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
+                if (!account->profileId().isEmpty() && newAccount->profileId() != account->profileId()) {
+                    QMessageBox::warning(m_parentWidget, tr("Account refresh failed"),
+                                         tr("Sign in with the same Microsoft account to refresh this profile."));
+                    return false;
+                }
+                // addAccount replaces the same UUID in place. Do not remove the old profile or
+                // clear its selection before successful reauthentication.
                 accounts->addAccount(newAccount);
 
                 if (isDefault) {
@@ -353,8 +375,7 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
                 }
 
                 if (m_accountToUse == account) {
-                    m_accountToUse = nullptr;
-                    decideAccount();
+                    m_accountToUse = newAccount;
                 }
                 return true;
             }

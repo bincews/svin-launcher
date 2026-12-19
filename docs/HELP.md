@@ -6,7 +6,8 @@ English · [Русский](HELP.ru.md)
 
 ## Profiles and instances
 
-Add a local profile from the account menu in the upper-right corner.
+Add or switch accounts from the account menu in the upper-right corner. Microsoft sign-in requires an approved application ID. See [Microsoft setup](MICROSOFT-SETUP.md).
+Local profiles automatically host LAN worlds with session verification disabled.
 Use **Add Instance** to create an instance, or its import tab to import a ZIP.
 Language, appearance, and folder settings are under **Settings**.
 

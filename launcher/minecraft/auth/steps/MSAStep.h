@@ -43,6 +43,7 @@ class MSAStep : public AuthStep {
     Q_OBJECT
    public:
     explicit MSAStep(AccountData* data, bool silent = false);
+    MSAStep(AccountData* data, bool silent, const QString& clientId, QNetworkAccessManager* network);
     virtual ~MSAStep() noexcept = default;
 
     void perform() override;
@@ -54,6 +55,7 @@ class MSAStep : public AuthStep {
 
    private:
     bool m_silent;
+    bool m_grantRevoked = false;
     QString m_clientId;
     QOAuth2AuthorizationCodeFlow m_oauth2;
 };

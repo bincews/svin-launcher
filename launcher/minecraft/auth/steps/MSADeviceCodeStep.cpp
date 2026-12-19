@@ -57,6 +57,10 @@ QString MSADeviceCodeStep::describe()
 
 void MSADeviceCodeStep::perform()
 {
+    if (m_clientId.isEmpty()) {
+        emit finished(AccountTaskState::STATE_DISABLED, tr("Microsoft sign-in is not configured for Svin Launcher."));
+        return;
+    }
     QUrlQuery data;
     data.addQueryItem("client_id", m_clientId);
     data.addQueryItem("scope", "XboxLive.SignIn XboxLive.offline_access");
@@ -200,7 +204,7 @@ struct AuthenticationResponse {
     QString error;
     QString error_description;
 
-    QVariantMap extra;
+
 };
 
 AuthenticationResponse parseAuthenticationResponse(const QByteArray& data)
@@ -217,8 +221,7 @@ AuthenticationResponse parseAuthenticationResponse(const QByteArray& data)
              .refresh_token = obj["refresh_token"].toString(),
              .expires_in = obj["expires_in"].toInt(),
              .error = obj["error"].toString(),
-             .error_description = obj["error_description"].toString(),
-             .extra = obj.toVariantMap() };
+             .error_description = obj["error_description"].toString() };
 }
 
 void MSADeviceCodeStep::authenticationFinished(QByteArray* response)
@@ -262,10 +265,15 @@ void MSADeviceCodeStep::authenticationFinished(QByteArray* response)
     }
 
     m_expiration_timer.stop();
+    if (rsp.access_token.isEmpty() || rsp.refresh_token.isEmpty() || rsp.expires_in <= 0 ||
+        rsp.token_type.compare(QStringLiteral("Bearer"), Qt::CaseInsensitive) != 0) {
+        emit finished(AccountTaskState::STATE_FAILED_HARD, tr("Microsoft returned an incomplete sign-in response."));
+        return;
+    }
     m_data->msaClientID = m_clientId;
     m_data->msaToken.issueInstant = QDateTime::currentDateTimeUtc();
     m_data->msaToken.notAfter = QDateTime::currentDateTime().addSecs(rsp.expires_in);
-    m_data->msaToken.extra = rsp.extra;
+    m_data->msaToken.extra.clear(); // Do not duplicate bearer/refresh tokens in the extras map.
     m_data->msaToken.refresh_token = rsp.refresh_token;
     m_data->msaToken.token = rsp.access_token;
     emit finished(AccountTaskState::STATE_WORKING, tr("Got MSA token"));

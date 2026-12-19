@@ -53,6 +53,8 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QHash>
+#include <QSet>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QFileDialog>
@@ -387,8 +389,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Use undocumented property... https://stackoverflow.com/questions/7121718/create-a-scrollbar-in-a-submenu-qt
     ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
 
-    repopulateAccountsMenu();
-
     // Update the menu when the active account changes.
     // Shouldn't have to use lambdas here like this, but if I don't, the compiler throws a fit.
     // Template hell sucks...
@@ -457,11 +457,7 @@ void MainWindow::retranslateUi()
     ui->actionOpenWiki->setToolTip(tr("Get help with %1 or Minecraft.").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
     ui->actionExportInstanceZip->setText(QStringLiteral("%1 (zip)").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
 
-    MinecraftAccountPtr defaultAccount = APPLICATION->accounts()->defaultAccount();
-    if (defaultAccount) {
-        auto profileLabel = profileInUseFilter(defaultAccount->displayName(), defaultAccount->isInUse());
-        ui->actionAccountsButton->setText(profileLabel);
-    }
+    defaultAccountChanged();
 
     m_changeIconButton->setToolTip(ui->actionChangeInstIcon->toolTip());
     updateStatusCenter();
@@ -664,16 +660,20 @@ void MainWindow::repopulateAccountsMenu()
     bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
-    QString active_profileId = "";
-    if (defaultAccount) {
-        // this can be called before accountMenuButton exists
-        if (ui->actionAccountsButton) {
-            auto profileLabel = profileInUseFilter(defaultAccount->displayName(), defaultAccount->isInUse());
-            ui->actionAccountsButton->setText(profileLabel);
-        }
+    // Only disambiguate a name when both account types actually use it.
+    QHash<QString, AccountType> seen;
+    QSet<QString> ambiguousNames;
+    for (int i = 0; i < accounts->count(); ++i) {
+        const auto account = accounts->at(i);
+        const auto name = account->profileName().toCaseFolded();
+        if (seen.contains(name) && seen.value(name) != account->accountType())
+            ambiguousNames.insert(name);
+        seen.insert(name, account->accountType());
     }
 
-    QActionGroup* accountsGroup = new QActionGroup(this);
+    if (m_accountMenuGroup)
+        m_accountMenuGroup->deleteLater();
+    m_accountMenuGroup = new QActionGroup(this);
 
     if (accounts->count() <= 0) {
         ui->actionNoAccountsAdded->setEnabled(false);
@@ -682,13 +682,17 @@ void MainWindow::repopulateAccountsMenu()
         // TODO: Nicer way to iterate?
         for (int i = 0; i < accounts->count(); i++) {
             MinecraftAccountPtr account = accounts->at(i);
-            auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
-            QAction* action = new QAction(profileLabel, this);
+            QString name = account->displayName();
+            if (ambiguousNames.contains(account->profileName().toCaseFolded()))
+                name = (account->accountType() == AccountType::MSA ? tr("%1 (Microsoft)") : tr("%1 (local)")).arg(name);
+            const auto profileLabel = profileInUseFilter(name, account->isInUse());
+            QAction* action = new QAction(profileLabel, m_accountMenuGroup);
             action->setData(i);
             action->setCheckable(true);
-            action->setActionGroup(accountsGroup);
+            action->setActionGroup(m_accountMenuGroup);
             if (defaultAccount == account) {
                 action->setChecked(true);
+                ui->actionAccountsButton->setText(profileLabel);
             }
 
             auto face = account->getFace();
@@ -712,11 +716,11 @@ void MainWindow::repopulateAccountsMenu()
 
     ui->actionNoDefaultAccount->setData(-1);
     ui->actionNoDefaultAccount->setChecked(!defaultAccount);
-    ui->actionNoDefaultAccount->setActionGroup(accountsGroup);
+    ui->actionNoDefaultAccount->setActionGroup(m_accountMenuGroup);
 
     ui->accountsMenu->addAction(ui->actionNoDefaultAccount);
 
-    connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount);
+    connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount, Qt::UniqueConnection);
 
     ui->accountsMenu->addSeparator();
     ui->accountsMenu->addAction(ui->actionManageSkins);
@@ -752,7 +756,6 @@ void MainWindow::changeActiveAccount()
     }
     auto accounts = APPLICATION->accounts();
     accounts->setDefaultAccount(index == -1 ? nullptr : accounts->at(index));
-    defaultAccountChanged();
 }
 
 void MainWindow::defaultAccountChanged()
@@ -761,10 +764,7 @@ void MainWindow::defaultAccountChanged()
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
 
-    // FIXME: this needs adjustment for MSA
     if (account && account->profileName() != "") {
-        auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
-        ui->actionAccountsButton->setText(profileLabel);
         auto face = account->getFace();
         if (face.isNull()) {
             ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));

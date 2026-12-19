@@ -63,7 +63,6 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
         std::shared_ptr<QMetaObject::Connection> connection{ new QMetaObject::Connection };
         *connection =
             connect(&m_process, &LoggedProcess::log, this, [connection](const QStringList& lines, [[maybe_unused]] MessageLevel level) {
-                qDebug() << lines;
                 if (lines.filter(s_settingUser).length() != 0) {
                     APPLICATION->closeAllWindows();
                     disconnect(*connection);
@@ -78,6 +77,11 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
 void LauncherPartLaunch::executeTask()
 {
     if (auto* instance = m_parent->instance(); instance->isHorizon()) {
+        // This experimental client accepts a nickname only; never silently downgrade an authenticated account.
+        if (!m_session || !m_session->isLocalProfile()) {
+            emitFailed(tr("Horizon supports local profiles only. Use Minecraft Java for Microsoft accounts."));
+            return;
+        }
         const auto horizon = HorizonPrepare::directory();
         QStringList args = { "--resources", horizon.filePath("resources"), "--game-dir", instance->gameRoot(),
                              "--home", instance->gameRoot(), "--name", m_session->player_name };
@@ -99,7 +103,7 @@ void LauncherPartLaunch::executeTask()
         return;
     }
     auto classPath = m_parent->instance()->getClassPath();
-    if (!m_session || m_session->user_type != "offline" || !APPLICATION->settings()->get("ElyByGameSkins").toBool()) {
+    if (!m_session || !m_session->isLocalProfile() || !APPLICATION->settings()->get("ElyByGameSkins").toBool()) {
         startGame(std::move(classPath), SkinMode::Disabled);
         return;
     }
@@ -174,6 +178,13 @@ void LauncherPartLaunch::startGame(QStringList classPath, SkinMode skins)
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
     QStringList args = instance->javaArguments();
+    if (m_session && m_session->isLocalProfile()) {
+        auto lanAgent = jarPath;
+#ifdef Q_OS_WIN
+        lanAgent = FS::getPathNameInLocal8bit(lanAgent);
+#endif
+        args << "-javaagent:" + lanAgent;
+    }
     if (skins == SkinMode::Authlib) {
         args << "-Dely.authlib.fetchMissingSkinsByUsername=true"
              << "-Dely.authlib.offlineProfileLookupUrl=https://skinsystem.ely.by/profile/";
@@ -218,7 +229,7 @@ void LauncherPartLaunch::startGame(QStringList classPath, SkinMode skins)
 #endif
     args << "org.prismlauncher.EntryPoint";
 
-    qDebug() << args.join(' ');
+    qDebug() << m_parent->censorPrivateInfo(args.join(' '));
 
     startProcess(javaPath, std::move(args));
 

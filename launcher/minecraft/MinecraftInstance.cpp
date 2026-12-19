@@ -801,6 +801,19 @@ QStringList MinecraftInstance::processMinecraftArgs(AuthSessionPtr session, Mine
         tokenMapping["auth_uuid"] = session->uuid;
         tokenMapping["user_properties"] = session->serializeUserProperties();
         tokenMapping["user_type"] = session->user_type;
+        tokenMapping["clientid"] = session->microsoftClientId;
+        tokenMapping["auth_xuid"] = session->xboxUserId;
+
+        // Some manifests provide these optional flags; omit an absent value and its switch as a pair.
+        // An empty "param" line would otherwise let the next flag become its value.
+        for (qsizetype i = 0; i + 1 < args.size();) {
+            if ((args[i] == "--clientId" && args[i + 1] == "${clientid}" && session->microsoftClientId.isEmpty()) ||
+                (args[i] == "--xuid" && args[i + 1] == "${auth_xuid}" && session->xboxUserId.isEmpty())) {
+                args.remove(i, 2);
+            } else {
+                ++i;
+            }
+        }
 
         if (session->launchMode == LaunchMode::Demo) {
             args << "--demo";
@@ -1062,6 +1075,7 @@ QMap<QString, QString> MinecraftInstance::createCensorFilterFromSession(AuthSess
         addToFilter(sessionRef.access_token, tr("<ACCESS TOKEN>"));
     }
     addToFilter(sessionRef.uuid, tr("<PROFILE ID>"));
+    addToFilter(sessionRef.xboxUserId, tr("<XBOX ID>"));
 
     return filter;
 }

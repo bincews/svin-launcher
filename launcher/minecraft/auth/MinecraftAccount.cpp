@@ -274,9 +274,16 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     session->player_name = data.profileName();
     // profile ID
     session->uuid = data.profileId();
-    if (session->uuid.isEmpty())
+    if (data.type == AccountType::Offline && session->uuid.isEmpty())
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
-    // 'legacy' or 'mojang', depending on account type
+    if (data.type == AccountType::MSA) {
+        session->microsoftClientId = data.msaClientID;
+        session->xboxUserId = data.mojangservicesToken.extra.value(QStringLiteral("xid")).toString();
+    } else {
+        session->microsoftClientId.clear();
+        session->xboxUserId.clear();
+    }
+    // Wire account type is independent of the selected launch mode.
     session->user_type = typeString();
     if (!session->access_token.isEmpty()) {
         session->session = "token:" + data.accessToken() + ":" + data.profileId();

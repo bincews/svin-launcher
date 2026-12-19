@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.25)
+if(DEFINED CASE)
+    include("${CMAKE_CURRENT_LIST_DIR}/../cmake/SvinMicrosoftClient.cmake")
+    if(CASE STREQUAL "legacy" AND NOT Launcher_MSA_CLIENT_ID STREQUAL "")
+        message(FATAL_ERROR "Legacy cached application ID was accepted")
+    endif()
+    return()
+endif()
+foreach(value IN ITEMS "" "a49d833f-3197-46b0-a39d-d8314f4ce1ac" "A49D833F-3197-46B0-A39D-D8314F4CE1AC"
+                       "00000000-0000-0000-0000-000000000000" "invalid" "c48c3f12-0091-4eda-be4a-9fd8b20" "1-22-33-44-556677889900")
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DCASE=1" "-DSVIN_MSA_CLIENT_ID=${value}" -P "${CMAKE_CURRENT_LIST_FILE}"
+                    RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
+    if(value STREQUAL "" OR value MATCHES "^[aA]49[dD]833")
+        if(NOT result STREQUAL "0")
+            message(FATAL_ERROR "Unexpected rejection of valid/empty application ID fixture")
+        endif()
+    elseif(result STREQUAL "0")
+        message(FATAL_ERROR "Invalid application ID accepted")
+    endif()
+endforeach()
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DCASE=legacy" "-DLauncher_MSA_CLIENT_ID=a49d833f-3197-46b0-a39d-d8314f4ce1ac"
+                        "-DSVIN_MSA_CLIENT_ID=" -P "${CMAKE_CURRENT_LIST_FILE}"
+                RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
+if(NOT result STREQUAL "0")
+    message(FATAL_ERROR "Legacy cached application ID was not ignored")
+endif()
+message(STATUS "Passed 8 offline OAuth configuration cases; no requests were sent.")

@@ -25,7 +25,7 @@ cmake --install build --config Release
 cmake --install build --config Release --component portable
 ```
 
-For r9, add `-DLauncher_SVIN_RELEASE=9` to the CMake configure command.
+For r10, add `-DLauncher_SVIN_RELEASE=10` to the CMake configure command.
 To set a separate revision number, add `-DLauncher_SVIN_REVISION=1`.
 For a new release rN, set its release number and revision 0.
 The archive `Svin-Launcher-Windows-x64-rN.zip`, or `Svin-Launcher-Windows-x64-rN.M.zip` for revision M,
@@ -57,6 +57,6 @@ This build method has not yet been verified on GitHub.
 | Service | Local CMake option | GitHub setting |
 | --- | --- | --- |
 | CurseForge | `Launcher_CURSEFORGE_API_KEY` | Secret `LOCAL_CURSEFORGE_API_KEY` |
-| Microsoft | `Launcher_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
+| Microsoft | `SVIN_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
 
 Both values are empty by default.

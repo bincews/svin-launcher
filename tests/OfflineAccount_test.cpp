@@ -12,6 +12,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/AuthSession.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/auth/Parsers.h"
 
 class SkinReply : public QNetworkReply {
    public:
@@ -58,6 +59,144 @@ class SkinNetwork : public QNetworkAccessManager {
 class OfflineAccountTest : public QObject {
     Q_OBJECT
    private slots:
+    // Exercise the same AccountList selection and persistence API used by the account menu.
+    // These are temporary metadata fixtures, never credentials, login requests, or game sessions.
+    void mixedAccountsKeepSelectionAndTexturesAcrossRestart()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath("accounts.json");
+        const auto local = MinecraftAccount::createOffline("MixedProfile");
+        const auto msa = MinecraftAccount::createBlankMSA();
+        auto* data = msa->accountData();
+        data->minecraftProfile.id = "de001ace0519486789abcdef00000001";
+        data->minecraftProfile.name = local->profileName();  // same display name, different accounts
+        data->minecraftProfile.skin.id = "synthetic-ms-skin";
+        data->minecraftProfile.skin.url = "https://textures.minecraft.net/texture/synthetic-skin";
+        const Cape cape{ "synthetic-cape", "https://textures.minecraft.net/texture/synthetic-cape", "TEST", {} };
+        data->minecraftProfile.capes.insert(cape.id, cape);
+        data->minecraftProfile.currentCape = cape.id;
+        data->minecraftEntitlement.validity = Validity::Certain;  // explicit no-license fixture
+        QVERIFY(!msa->ownsMinecraft());
+        QImage image(64, 64, QImage::Format_ARGB32);
+        image.fill(Qt::blue);
+        QByteArray png;
+        QBuffer buffer(&png);
+        QVERIFY(buffer.open(QIODevice::WriteOnly));
+        QVERIFY(image.save(&buffer, "PNG"));
+        QVERIFY(local->setOfflineSkin(png));
+
+        {
+            AccountList list;
+            list.setListFilePath(path);
+            list.addAccount(local);
+            list.addAccount(msa);
+            QCOMPARE(list.count(), 2);
+            list.setDefaultAccount(local);
+            list.setDefaultAccount(msa);
+            QCOMPARE(list.defaultAccount()->profileId(), msa->profileId());
+            QVERIFY(list.saveList());
+        }
+        {
+            AccountList list;
+            list.setListFilePath(path);
+            QVERIFY(list.loadList());
+            QCOMPARE(list.count(), 2);
+            auto chosen = list.defaultAccount();
+            QVERIFY(chosen);
+            QCOMPARE(chosen->accountType(), AccountType::MSA);
+            QVERIFY(!chosen->ownsMinecraft());
+            QVERIFY(chosen->accessToken().isEmpty());
+            const auto official = chosen->accountData()->minecraftProfile;
+            QCOMPARE(official.skin.url, data->minecraftProfile.skin.url);
+            QCOMPARE(official.currentCape, cape.id);
+            QCOMPARE(official.capes.value(cape.id).url, cape.url);
+            QVERIFY(!chosen->hasOfflineSkin());
+            QVERIFY(!chosen->setOfflineSkin(png));
+
+            SkinNetwork fake;
+            fake.png = png;
+            list.startElySkinRefresh(&fake, "local fixture");
+            QTRY_COMPARE(fake.requests.size(), 2);
+            QCOMPARE(fake.requests.first().url(), QUrl("https://skinsystem.ely.by/textures/MixedProfile"));
+            QCOMPARE(chosen->accountData()->minecraftProfile.skin.url, official.skin.url);
+
+            auto localIndex = list.findAccountByProfileId(local->profileId());
+            QVERIFY(localIndex >= 0);
+            list.setDefaultAccount(list.at(localIndex));
+            QVERIFY(list.saveList());
+        }
+        AccountList list;
+        list.setListFilePath(path);
+        QVERIFY(list.loadList());
+        QCOMPARE(list.count(), 2);
+        auto chosen = list.defaultAccount();
+        QVERIFY(chosen);
+        QCOMPARE(chosen->accountType(), AccountType::Offline);
+        QCOMPARE(chosen->profileId(), local->profileId());
+        QVERIFY(chosen->hasOfflineSkin());
+        QCOMPARE(chosen->accountData()->minecraftProfile.skin.data, png);
+    }
+
+    void officialSessionBoundary()
+    {
+        const auto msa = MinecraftAccount::createBlankMSA();
+        auto session = std::make_shared<AuthSession>();
+        session->launchMode = LaunchMode::Normal;
+        msa->fillSession(session);
+        QVERIFY(!session->isLocalProfile());
+        QVERIFY(session->uuid.isEmpty());  // never derive an official UUID from the name
+
+        // Data stays only in this object. No credential, network, or Minecraft process is used.
+        auto* data = msa->accountData();
+        data->accountState = AccountState::Online;
+        data->minecraftProfile.id = "de001ace0519486789abcdef00000002";
+        data->minecraftProfile.name = "FixturePlayer";
+        data->msaClientID = "fixture-client-only";
+        data->mojangservicesToken.extra["xid"] = "fixture-xid";
+        data->yggdrasilToken.token = "not-a-network-credential";
+        data->minecraftEntitlement.validity = Validity::None;
+        QVERIFY(!msa->hasMinecraftEntitlement());
+        data->minecraftEntitlement.validity = Validity::Certain;
+        QVERIFY(!msa->hasMinecraftEntitlement());
+        data->minecraftEntitlement.canPlayMinecraft = true;
+        QVERIFY(msa->hasMinecraftEntitlement());  // official subscription
+        data->minecraftEntitlement.canPlayMinecraft = false;
+        data->minecraftEntitlement.ownsMinecraft = true;
+        QVERIFY(msa->hasMinecraftEntitlement());
+        LaunchController controller;
+        controller.setAccountToUse(msa);
+        controller.setLaunchMode(LaunchMode::Normal);
+        QCOMPARE(controller.decideLaunchMode(), LaunchDecision::Continue);
+        QCOMPARE(controller.m_actualLaunchMode, LaunchMode::Normal);
+        session = controller.createSession();
+        QVERIFY(!session->isLocalProfile());
+        QCOMPARE(session->player_name, data->minecraftProfile.name);
+        QCOMPARE(session->uuid, data->minecraftProfile.id);
+        QCOMPARE(session->access_token, data->yggdrasilToken.token);
+        QCOMPARE(session->microsoftClientId, data->msaClientID);
+        QCOMPARE(session->xboxUserId, QString("fixture-xid"));
+
+        session->launchMode = LaunchMode::Offline;
+        QVERIFY(session->MakeOffline("FixturePlayer"));
+        QVERIFY(!session->isLocalProfile());  // offline MSA is not an Ely.by profile
+        QVERIFY(session->microsoftClientId.isEmpty());
+        QVERIFY(session->xboxUserId.isEmpty());
+        QVERIFY(session->access_token != data->yggdrasilToken.token);
+        const auto local = MinecraftAccount::createOffline("OtherFixture");
+        QVERIFY(!local->hasMinecraftEntitlement());
+        msa->fillSession(session);
+        local->fillSession(session);
+        QVERIFY(session->isLocalProfile());
+        QVERIFY(session->microsoftClientId.isEmpty());
+        QVERIFY(session->xboxUserId.isEmpty());
+        auto demo = std::make_shared<AuthSession>();
+        demo->MakeDemo("Demo", QString());
+        QVERIFY(!demo->isLocalProfile());
+    }
+
+    void freshOfficialCosmeticsReplaceRemovedSkinAndCape();
+
     void launchMode_data()
     {
         QTest::addColumn<bool>("offlineProfile");
@@ -80,8 +219,13 @@ class OfflineAccountTest : public QObject {
         LaunchController controller;
         if (offlineProfile)
             controller.setAccountToUse(MinecraftAccount::createOffline("LocalPlayer"));
-        else if (microsoftProfile)
-            controller.setAccountToUse(MinecraftAccount::createBlankMSA());
+        else if (microsoftProfile) {
+            // No network in this unit test: the entitlement response is already known.
+            const auto checked = MinecraftAccount::createBlankMSA();
+            checked->accountData()->accountState = AccountState::Online;
+            checked->accountData()->minecraftEntitlement.validity = Validity::Certain;
+            controller.setAccountToUse(checked);
+        }
         controller.setLaunchMode(requested);
         QCOMPARE(controller.decideLaunchMode(), LaunchDecision::Continue);
         QCOMPARE(controller.m_actualLaunchMode, expected);
@@ -140,6 +284,8 @@ class OfflineAccountTest : public QObject {
         accounts.addAccount(account);
         QVERIFY(!accounts.anyAccountIsValid());
         account->accountData()->minecraftEntitlement.ownsMinecraft = true;
+        QVERIFY(!accounts.anyAccountIsValid());  // An unverified fixture flag is not an entitlement.
+        account->accountData()->minecraftEntitlement.validity = Validity::Certain;
         QVERIFY(accounts.anyAccountIsValid());
     }
 
@@ -227,6 +373,31 @@ class OfflineAccountTest : public QObject {
         QCOMPARE(network.requests.last().url(), QUrl("https://ely.by/storage/skins/new.png"));
     }
 };
+
+#ifndef Q_MOC_RUN
+void OfflineAccountTest::freshOfficialCosmeticsReplaceRemovedSkinAndCape()
+    {
+        const auto first = QByteArray(R"({"id":"fixture-profile","name":"Fixture","skins":[{"id":"inactive","state":"INACTIVE","url":"https://textures.minecraft.net/texture/old","variant":"SLIM"},{"id":"active","state":"ACTIVE","url":"http://textures.minecraft.net/texture/new","variant":"CLASSIC"}],"capes":[{"id":"active-cape","state":"ACTIVE","url":"http://textures.minecraft.net/texture/cape","alias":"Fixture Cape"}]})");
+        const auto reset = QByteArray(R"({"id":"fixture-profile","name":"Fixture","skins":[],"capes":[]})");
+        MinecraftProfile current;
+        QVERIFY(Parsers::parseMinecraftProfile(first, current));
+        QCOMPARE(current.skin.id, QString("active"));
+        QCOMPARE(current.skin.url, QString("https://textures.minecraft.net/texture/new"));
+        QCOMPARE(current.currentCape, QString("active-cape"));
+        QCOMPARE(current.capes.value(current.currentCape).url, QString("https://textures.minecraft.net/texture/cape"));
+        QVERIFY(!Parsers::parseMinecraftProfile(QByteArray(R"({"id":"different"})"), current));
+        QCOMPARE(current.id, QString("fixture-profile"));  // partial response must not mutate the cache
+        QCOMPARE(current.skin.id, QString("active"));
+        QVERIFY(Parsers::parseMinecraftProfile(reset, current));
+        QCOMPARE(current.name, QString("Fixture"));
+        QVERIFY(current.skin.id.isEmpty());
+        QVERIFY(current.skin.url.isEmpty());
+        QVERIFY(current.currentCape.isEmpty());
+        QVERIFY(current.capes.isEmpty());
+    }
+
+
+#endif
 
 QTEST_GUILESS_MAIN(OfflineAccountTest)
 #include "OfflineAccount_test.moc"

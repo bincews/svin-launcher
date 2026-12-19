@@ -25,7 +25,7 @@ cmake --install build --config Release
 cmake --install build --config Release --component portable
 ```
 
-Для r8 добавь `-DLauncher_SVIN_RELEASE=8` к команде настройки CMake.
+Для r10 добавь `-DLauncher_SVIN_RELEASE=10` к команде настройки CMake.
 Если нужен отдельный номер ревизии, добавь `-DLauncher_SVIN_REVISION=1`.
 Для нового релиза rN укажи номер релиза и ревизию 0.
 Архив `Svin-Launcher-Windows-x64-rN.zip` или `Svin-Launcher-Windows-x64-rN.M.zip`
@@ -58,6 +58,6 @@ cmake --install build --config Release --component portable
 | Сервис | Локальный параметр CMake | Настройка GitHub |
 | --- | --- | --- |
 | CurseForge | `Launcher_CURSEFORGE_API_KEY` | Secret `LOCAL_CURSEFORGE_API_KEY` |
-| Microsoft | `Launcher_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
+| Microsoft | `SVIN_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
 
 По умолчанию оба значения пустые.

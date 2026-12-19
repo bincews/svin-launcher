@@ -118,6 +118,13 @@ class MinecraftAccount : public QObject, public Usable {
 
     bool ownsMinecraft() const { return data.type != AccountType::Offline && data.minecraftEntitlement.ownsMinecraft; }
 
+    bool hasMinecraftEntitlement() const
+    {
+        const auto& entitlement = data.minecraftEntitlement;
+        return data.type == AccountType::MSA && entitlement.validity != Validity::None
+               && (entitlement.ownsMinecraft || entitlement.canPlayMinecraft);
+    }
+
     bool hasProfile() const { return data.profileId().size() != 0; }
 
     QString typeString() const
