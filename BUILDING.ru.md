@@ -64,6 +64,8 @@ cmake --install build --config Release --component portable
 
 ## Arch Linux
 
+Для сборки на GitHub открой **Actions → Build Svin Launcher for Arch Linux → Run workflow** и укажи номер релиза. Готовый пакет появится в разделе Artifacts.
+
 Пакет x86-64 использует системные библиотеки Qt и подходит для Arch Linux и CachyOS.
 Чтобы подготовить архив исходников, инициализируй подмодуль libnbtplusplus и запусти
 `python scripts/package-arch.py 10` в корне проекта. Архив появится рядом с репозиторием.

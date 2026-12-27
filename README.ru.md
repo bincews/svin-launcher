@@ -10,7 +10,11 @@ Svin — лаунчер Minecraft для Windows и Arch Linux на базе [Pr
 В нём можно играть с локальным профилем, держать несколько версий игры
 и собирать отдельные наборы модов со своими настройками и мирами.
 
-**[Скачать Svin Launcher r10 для Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)** · [Все релизы](https://github.com/bincews/svin-launcher/releases) · [Сборка для Arch Linux](BUILDING.ru.md#arch-linux)
+**[Скачать Svin Launcher r10 для Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)**
+
+**[Скачать r10 для Arch Linux и CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-1-x86_64.pkg.tar.zst)**
+
+[Все релизы](https://github.com/bincews/svin-launcher/releases) · [Сборка для Arch Linux](BUILDING.ru.md#arch-linux)
 
 ## Возможности
 
@@ -69,7 +73,13 @@ Horizon использует нативный клиент, поэтому за�
 
 ## Текущая сборка
 
-Сборка **r10** — переносная версия Windows x64. Исполняемый файл называется
+Скачай пакет и выполни команду в каталоге загрузок.
+
+```bash
+sudo pacman -U ./svinlauncher-10-1-x86_64.pkg.tar.zst
+```
+
+Для Windows x64 доступна переносная сборка **r10**. Исполняемый файл называется
 `svinlauncher.exe`, настройки — `svinlauncher.cfg`. Настройки прежних версий переносятся автоматически.
 
 На Windows 11 проверены обычный и автономный запуск Minecraft 1.21.10,

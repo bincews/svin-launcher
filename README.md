@@ -9,7 +9,11 @@ English · [Русский](README.ru.md)
 Svin is a Minecraft launcher for Windows and Arch Linux based on [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher).
 It supports local profiles, multiple game versions, and separate instances with their own mods, settings, and worlds.
 
-**[Download Svin Launcher r10 for Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)** · [All releases](https://github.com/bincews/svin-launcher/releases) · [Build for Arch Linux](BUILDING.md#arch-linux)
+**[Download Svin Launcher r10 for Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)**
+
+**[Download r10 for Arch Linux and CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-1-x86_64.pkg.tar.zst)**
+
+[All releases](https://github.com/bincews/svin-launcher/releases) · [Build for Arch Linux](BUILDING.md#arch-linux)
 
 ## Features
 
@@ -45,7 +49,13 @@ On Windows x64, you can create a **26.3 — Horizon (Rust)** instance. Open **Ad
 
 ## Current build
 
-**r10** is a portable Windows x64 build. Run `svinlauncher.exe`. Settings are stored in `svinlauncher.cfg`, and settings from earlier versions migrate automatically.
+For Arch Linux and CachyOS, download the package and run this command in the download directory.
+
+```bash
+sudo pacman -U ./svinlauncher-10-1-x86_64.pkg.tar.zst
+```
+
+The Windows x64 build of **r10** is portable. Run `svinlauncher.exe`. Settings are stored in `svinlauncher.cfg`, and settings from earlier versions migrate automatically.
 
 Regular and offline launches of Minecraft 1.21.10 with Fabric 0.19.5, nine mods, and Complementary Reimagined have been checked on Windows 11. Forge, NeoForge, and Quilt support is inherited from Prism and has not been tested separately. The LAN agent passed compatibility checks on 98 stable releases from 1.3.1 through 26.4.1. On 26.3, two local clients connected to the same LAN world and loaded both Ely.by skins. Microsoft sign-in has been tested with fixtures and awaits an approved application ID. See [verification details](LOCAL-FORK.md#verification).
 

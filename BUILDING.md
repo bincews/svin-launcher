@@ -63,6 +63,8 @@ Both values are empty by default.
 
 ## Arch Linux
 
+To build a package on GitHub, open **Actions → Build Svin Launcher for Arch Linux → Run workflow** and enter the release number. The tested package is available under Artifacts.
+
 The x86-64 package uses system Qt libraries and supports Arch Linux and CachyOS.
 To prepare a source bundle from a checkout with the libnbtplusplus submodule initialized, run
 `python scripts/package-arch.py 10`. The archive is written next to the repository.
