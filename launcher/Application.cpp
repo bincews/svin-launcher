@@ -402,16 +402,19 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     QString adjustedBy;
     QString dataPath;
     // change folder
-    QString dataDirEnv;
+    const auto environment = QProcessEnvironment::systemEnvironment();
+    auto dataDirEnv = environment.value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
+#ifndef Q_OS_LINUX
+    if (dataDirEnv.isEmpty())
+        dataDirEnv = environment.value("PRISMLAUNCHER_DATA_DIR");
+#endif
     QString dirParam = parser.value("dir");
     if (!dirParam.isEmpty()) {
         // the dir param. it makes multimc data path point to whatever the user specified
         // on command line
         adjustedBy = "Command line";
         dataPath = dirParam;
-    } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()),
-                                                                         QProcessEnvironment::systemEnvironment().value("PRISMLAUNCHER_DATA_DIR"));
-               !dataDirEnv.isEmpty()) {
+    } else if (!dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
         dataPath = dataDirEnv;
     } else {

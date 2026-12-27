@@ -60,3 +60,21 @@ This build method has not yet been verified on GitHub.
 | Microsoft | `SVIN_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
 
 Both values are empty by default.
+
+## Arch Linux
+
+The x86-64 package uses system Qt libraries and supports Arch Linux and CachyOS.
+To prepare a source bundle from a checkout with the libnbtplusplus submodule initialized, run
+`python scripts/package-arch.py 10`. The archive is written next to the repository.
+
+Copy it to a Linux filesystem and run the following commands as your normal user.
+
+```bash
+sudo pacman -S --needed base-devel
+tar -xzf svinlauncher-arch-r10.tar.gz
+cd svinlauncher-arch-r10
+makepkg -si
+```
+
+The build checks the launcher version and LAN agent before installation.
+Start Svin from the application menu or run `svinlauncher`. To upgrade, install a newer package with pacman.

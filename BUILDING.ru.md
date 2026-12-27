@@ -61,3 +61,21 @@ cmake --install build --config Release --component portable
 | Microsoft | `SVIN_MSA_CLIENT_ID` | Variable `LOCAL_MSA_CLIENT_ID` |
 
 По умолчанию оба значения пустые.
+
+## Arch Linux
+
+Пакет x86-64 использует системные библиотеки Qt и подходит для Arch Linux и CachyOS.
+Чтобы подготовить архив исходников, инициализируй подмодуль libnbtplusplus и запусти
+`python scripts/package-arch.py 10` в корне проекта. Архив появится рядом с репозиторием.
+
+Скопируй архив в домашний каталог Linux и выполни команды от обычного пользователя.
+
+```bash
+sudo pacman -S --needed base-devel
+tar -xzf svinlauncher-arch-r10.tar.gz
+cd svinlauncher-arch-r10
+makepkg -si
+```
+
+Перед установкой проверяются версия лаунчера и загрузка LAN-агента.
+Запускай Svin из меню приложений или командой `svinlauncher`. Для обновления установи новый пакет через pacman.

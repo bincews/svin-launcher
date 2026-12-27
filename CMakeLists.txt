@@ -398,11 +398,16 @@ set(Launcher_APP_BINARY_NAME "svinlauncher" CACHE STRING "Name of the Launcher b
 add_subdirectory(program_info)
 
 if(Launcher_SVIN_RELEASE GREATER 0)
-    if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR CMAKE_CXX_COMPILER_ARCHITECTURE_ID MATCHES "ARM")
-        message(FATAL_ERROR "Svin releases currently support Windows x64")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # Native packages are managed by the distribution's package manager.
+        set(Launcher_UPDATER_GITHUB_REPO "")
+        set(Launcher_BUILD_ARTIFACT "")
+    elseif(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID MATCHES "ARM")
+        set(Launcher_UPDATER_GITHUB_REPO "${Launcher_Git}")
+        set(Launcher_BUILD_ARTIFACT "windows-x64")
+    else()
+        message(FATAL_ERROR "Svin releases currently support Linux and Windows x64")
     endif()
-    set(Launcher_UPDATER_GITHUB_REPO "${Launcher_Git}")
-    set(Launcher_BUILD_ARTIFACT "windows-x64")
 endif()
 
 ####################################### Install layout #######################################
