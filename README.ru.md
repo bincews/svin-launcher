@@ -12,7 +12,7 @@ Svin — лаунчер Minecraft для Windows и Arch Linux на базе [Pr
 
 **[Скачать Svin Launcher r10 для Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)**
 
-**[Скачать r10 для Arch Linux и CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-1-x86_64.pkg.tar.zst)**
+**[Скачать r10 (10-2) для Arch Linux и CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-2-x86_64.pkg.tar.zst)**
 
 [Все релизы](https://github.com/bincews/svin-launcher/releases) · [Сборка для Arch Linux](BUILDING.ru.md#arch-linux)
 
@@ -76,7 +76,7 @@ Horizon использует нативный клиент, поэтому за�
 Скачай пакет и выполни команду в каталоге загрузок.
 
 ```bash
-sudo pacman -U ./svinlauncher-10-1-x86_64.pkg.tar.zst
+sudo pacman -U ./svinlauncher-10-2-x86_64.pkg.tar.zst
 ```
 
 Для Windows x64 доступна переносная сборка **r10**. Исполняемый файл называется

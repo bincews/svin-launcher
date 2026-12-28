@@ -11,7 +11,7 @@ It supports local profiles, multiple game versions, and separate instances with 
 
 **[Download Svin Launcher r10 for Windows x64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/Svin-Launcher-Windows-x64-r10.zip)**
 
-**[Download r10 for Arch Linux and CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-1-x86_64.pkg.tar.zst)**
+**[Download r10 (10-2) for Arch Linux and CachyOS x86-64](https://github.com/bincews/svin-launcher/releases/download/svin-r10/svinlauncher-10-2-x86_64.pkg.tar.zst)**
 
 [All releases](https://github.com/bincews/svin-launcher/releases) · [Build for Arch Linux](BUILDING.md#arch-linux)
 
@@ -52,7 +52,7 @@ On Windows x64, you can create a **26.3 — Horizon (Rust)** instance. Open **Ad
 For Arch Linux and CachyOS, download the package and run this command in the download directory.
 
 ```bash
-sudo pacman -U ./svinlauncher-10-1-x86_64.pkg.tar.zst
+sudo pacman -U ./svinlauncher-10-2-x86_64.pkg.tar.zst
 ```
 
 The Windows x64 build of **r10** is portable. Run `svinlauncher.exe`. Settings are stored in `svinlauncher.cfg`, and settings from earlier versions migrate automatically.
