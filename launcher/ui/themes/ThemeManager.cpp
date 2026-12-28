@@ -26,6 +26,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include "Result.h"
+#include "rainbow.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
@@ -34,6 +35,20 @@
 
 #include "Application.h"
 #include "settings/SettingsObject.h"
+
+namespace {
+void ensureTextContrast(QPalette& palette, QPalette::ColorRole text, QPalette::ColorRole background)
+{
+    for (auto group : { QPalette::Active, QPalette::Inactive }) {
+        const auto bg = palette.color(group, background);
+        if (Rainbow::contrastRatio(palette.color(group, text), bg) >= 4.5)
+            continue;
+
+        const auto fg = Rainbow::contrastRatio(Qt::white, bg) > Rainbow::contrastRatio(Qt::black, bg) ? Qt::white : Qt::black;
+        palette.setColor(group, text, fg);
+    }
+}
+}  // namespace
 
 ThemeManager::ThemeManager()
 {
@@ -258,17 +273,37 @@ void ThemeManager::setIconTheme(const QString& name)
         return;
     }
 
+    // Use the matching monochrome variant without changing the saved icon choice.
+    static const std::pair<QString, QString> variants[] = {
+        { "flat", "flat_white" }, { "pe_dark", "pe_light" }, { "breeze_light", "breeze_dark" }
+    };
+    const auto background = qApp->palette().window().color();
+    for (const auto& [dark, light] : variants) {
+        if (name == dark && Rainbow::contrastRatio(QColor("#333333"), background) < 3.0 && m_icons.contains(light))
+            return QIcon::setThemeName(light);
+        if (name == light && Rainbow::contrastRatio(Qt::white, background) < 3.0 && m_icons.contains(dark))
+            return QIcon::setThemeName(dark);
+    }
     QIcon::setThemeName(name);
 }
 
 void ThemeManager::setApplicationTheme(const QString& name, bool initial)
 {
-    auto systemPalette = qApp->palette();
     auto themeIter = m_themes.find(name);
     if (themeIter != m_themes.end()) {
         auto& theme = themeIter->second;
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
+        auto palette = qApp->palette();
+        ensureTextContrast(palette, QPalette::WindowText, QPalette::Window);
+        ensureTextContrast(palette, QPalette::Text, QPalette::Base);
+        ensureTextContrast(palette, QPalette::ButtonText, QPalette::Button);
+        ensureTextContrast(palette, QPalette::ToolTipText, QPalette::ToolTipBase);
+        ensureTextContrast(palette, QPalette::HighlightedText, QPalette::Highlight);
+        if (palette != qApp->palette())
+            QApplication::setPalette(palette);
+
+        setIconTheme(APPLICATION->settings()->get("IconTheme").toString());
         setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
 
         m_logColors = theme->logColorScheme();
@@ -280,8 +315,6 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
 void ThemeManager::applyCurrentlySelectedTheme(bool initial)
 {
     auto* settings = APPLICATION->settings();
-    setIconTheme(settings->get("IconTheme").toString());
-    themeDebugLog() << "<> Icon theme set.";
     auto applicationTheme = settings->get("ApplicationTheme").toString();
     if (applicationTheme == "") {
         applicationTheme = m_defaultStyle;

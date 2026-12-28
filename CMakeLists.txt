@@ -225,6 +225,17 @@ set(Launcher_BUG_TRACKER_URL "https://github.com/bincews/svin-launcher/issues" C
 set(Launcher_TRANSLATIONS_URL "https://hosted.weblate.org/projects/prismlauncher/launcher/" CACHE STRING "URL for the translations platform.")
 set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
+option(Launcher_USE_PRISM_GITHUB "Read Prism catalogs directly from GitHub when GitHub Pages is unreachable" OFF)
+if(Launcher_USE_PRISM_GITHUB)
+    # Keep custom mirrors and the cached defaults intact when toggling this option.
+    if(Launcher_META_URL STREQUAL "https://meta.prismlauncher.org/v1/")
+        set(Launcher_META_URL "https://raw.githubusercontent.com/PrismLauncher/meta-launcher/master/")
+    endif()
+    if(Launcher_TRANSLATION_FILES_URL STREQUAL "https://i18n.prismlauncher.org/")
+        set(Launcher_TRANSLATION_FILES_URL "https://raw.githubusercontent.com/PrismLauncher/translations/gh-pages/")
+    endif()
+endif()
+
 # Matrix Space
 set(Launcher_MATRIX_URL "" CACHE STRING "Optional project Matrix Space")
 

@@ -1,6 +1,6 @@
 pkgname=svinlauncher
 pkgver=@RELEASE@
-pkgrel=1
+pkgrel=2
 pkgdesc='Minecraft Java Edition launcher with local profiles, Ely.by and LAN multiplayer'
 arch=('x86_64')
 url='https://github.com/bincews/svin-launcher'
@@ -25,6 +25,7 @@ build() {
         -DLauncher_BUILD_PLATFORM=arch-linux-x86_64 \
         -DLauncher_SVIN_RELEASE="$pkgver" \
         -DSVIN_MSA_CLIENT_ID= \
+        -DLauncher_USE_PRISM_GITHUB=ON \
         -DLauncher_ENABLE_JAVA_DOWNLOADER=ON \
         -DLauncher_ENABLE_GAMEMODE=ON \
         -DLauncher_WARNING_AS_ERROR=OFF \

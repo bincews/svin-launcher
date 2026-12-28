@@ -80,3 +80,11 @@ makepkg -si
 
 The build checks the launcher version and LAN agent before installation.
 Start Svin from the application menu or run `svinlauncher`. To upgrade, install a newer package with pacman.
+
+### When Prism catalogs time out
+
+If connections to `meta.prismlauncher.org` and `i18n.prismlauncher.org` time out but
+`raw.githubusercontent.com` works, pass `-DLauncher_USE_PRISM_GITHUB=ON` to CMake.
+For Arch packages, add the flag to the CMake invocation in `PKGBUILD`.
+This fetches metadata and translations directly from the PrismLauncher repositories.
+Custom mirror URLs still take precedence.

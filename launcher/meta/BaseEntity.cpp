@@ -166,7 +166,18 @@ void BaseEntityLoadTask::executeTask()
     dl->addValidator(new ParsingValidator(m_entity));
     m_task->addNetAction(dl);
     m_task->setAskRetry(false);
-    connect(m_task.get(), &Task::failed, this, &BaseEntityLoadTask::emitFailed);
+    connect(m_task.get(), &Task::failed, this, [this, dl](const QString& reason) {
+        // Keep the parsed root on connection failure. Child catalogs still have to
+        // match its checksums, and explicit refreshes must report failures.
+        const auto error = dl->error();
+        if (!m_forceReload && m_entity->status() == BaseEntity::LoadStatus::Local && m_entity->localFilename() == "index.json" &&
+            (error == QNetworkReply::HostNotFoundError || error == QNetworkReply::TimeoutError || error == QNetworkReply::ConnectionRefusedError)) {
+            qWarning() << "Using cached metadata index:" << reason;
+            emitSucceeded();
+            return;
+        }
+        emitFailed(reason);
+    });
     connect(m_task.get(), &Task::succeeded, this, [this]() {
         m_entity->m_loadStatus = BaseEntity::LoadStatus::Remote;
         m_entity->m_fileSha256 = m_entity->m_sha256;

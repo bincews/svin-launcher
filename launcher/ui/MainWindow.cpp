@@ -113,6 +113,7 @@
 #include "ui/instanceview/InstanceView.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
+#include "rainbow.h"
 #include "ui/widgets/EditableLabel.h"
 
 #include "minecraft/PackProfile.h"
@@ -152,6 +153,11 @@ QString profileInUseFilter(const QString& profile, bool used)
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+
+    ui->mainToolBar->installEventFilter(this);
+    ui->newsToolBar->installEventFilter(this);
+    ui->instanceToolBar->installEventFilter(this);
+    ui->menuBar->installEventFilter(this);
 
     setWindowIcon(APPLICATION->logo());
     setWindowTitle(APPLICATION->applicationDisplayName());
@@ -781,6 +787,20 @@ void MainWindow::defaultAccountChanged()
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
+    // A style can assign a separate header palette after polishing a toolbar.
+    // Transparent, docked bars still show the main window's background.
+    if (ev->type() == QEvent::Show || ev->type() == QEvent::PaletteChange || ev->type() == QEvent::StyleChange) {
+        auto* bar = qobject_cast<QWidget*>(obj);
+        if (bar && (qobject_cast<QToolBar*>(bar) || qobject_cast<QMenuBar*>(bar)) && !bar->isWindow() &&
+            !bar->autoFillBackground() && bar->testAttribute(Qt::WA_SetPalette)) {
+            const auto background = palette().window().color();
+            if (Rainbow::contrastRatio(bar->palette().windowText().color(), background) < 4.5 &&
+                Rainbow::contrastRatio(palette().windowText().color(), background) >= 4.5) {
+                bar->setPalette(QPalette());
+            }
+        }
+    }
+
     if (obj == view) {
         if (ev->type() == QEvent::KeyPress) {
             secretEventFilter->input(ev);
